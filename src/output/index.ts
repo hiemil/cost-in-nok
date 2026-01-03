@@ -46,7 +46,7 @@ function printFooter(): void {
   console.log(chalk.dim("─".repeat(64)));
   console.log(
     chalk.dim(
-      "Estimate: 5 hours per 100 LOC (senior dev, no LLM, 2019-era)"
+      "Estimate: 5 hours per 100 LOC (senior dev, no LLM)"
     )
   );
   console.log(

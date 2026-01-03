@@ -1,7 +1,7 @@
 /**
  * Simple LOC-based effort estimation
  *
- * Calibrated for modern web development (2019-era, no LLM):
+ * Calibrated for modern web development (senior dev, no LLM):
  * - 5 hours per 100 LOC (0.05 hours/LOC)
  * - ~3,000 LOC per person-month
  * - Based on real-world project data
