@@ -3,6 +3,7 @@ import { calculateLoc, type LocSummary } from "./loc-counter.js";
 import { analyzeComplexity, type ComplexityResult } from "./complexity.js";
 import { analyzeTests, type TestStats } from "./test-detector.js";
 import { parseDependencies, type DependencyStats } from "./dependency-parser.js";
+import { analyzeGit, type GitStats } from "./git-analyzer.js";
 
 export interface AnalysisResult {
   files: ScannedFile[];
@@ -10,6 +11,7 @@ export interface AnalysisResult {
   complexity: ComplexityResult;
   tests: TestStats;
   dependencies: DependencyStats;
+  git: GitStats;
 }
 
 export interface AnalyzeOptions {
@@ -24,11 +26,12 @@ export async function analyzeCodebase(options: AnalyzeOptions): Promise<Analysis
   const files = await scanFiles({ directory, additionalExcludes });
 
   // Run all analyses
-  const [loc, complexity, tests, dependencies] = await Promise.all([
+  const [loc, complexity, tests, dependencies, git] = await Promise.all([
     Promise.resolve(calculateLoc(files)),
     Promise.resolve(analyzeComplexity(files)),
     Promise.resolve(analyzeTests(files)),
     parseDependencies(directory),
+    analyzeGit(directory),
   ]);
 
   return {
@@ -37,6 +40,7 @@ export async function analyzeCodebase(options: AnalyzeOptions): Promise<Analysis
     complexity,
     tests,
     dependencies,
+    git,
   };
 }
 
@@ -45,3 +49,4 @@ export { type LocSummary, type LanguageStats, type LocResult } from "./loc-count
 export { type ComplexityResult, getComplexityLabel } from "./complexity.js";
 export { type TestStats } from "./test-detector.js";
 export { type DependencyStats } from "./dependency-parser.js";
+export { type GitStats } from "./git-analyzer.js";

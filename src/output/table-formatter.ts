@@ -46,13 +46,14 @@ export function formatMetricsTable(analysis: AnalysisResult): string {
     colAligns: ["left", "right"],
   });
 
-  const { loc, complexity, tests, dependencies } = analysis;
+  const { loc, complexity, tests, dependencies, git } = analysis;
 
   table.push(
     ["Total Lines of Code", loc.totalLoc.code.toLocaleString()],
     ["Total Files", loc.totalFiles.toLocaleString()],
     ["Test Files", tests.testFiles.toLocaleString()],
     ["Dependencies", dependencies.totalDependencies.toLocaleString()],
+    ["Git Commits", git.isGitRepository ? git.totalCommits.toLocaleString() : "N/A"],
     ["Complexity", getComplexityLabel(complexity.complexityFactor)]
   );
 
@@ -86,10 +87,22 @@ export function formatEstimateTable(estimate: EstimateResult): string {
     complexityDisplay = "baseline";
   }
 
+  // Format git multiplier
+  let gitDisplay: string;
+  if (estimate.gitMultiplier < 1) {
+    gitDisplay = `${((1 - estimate.gitMultiplier) * 100).toFixed(0)}% faster (new)`;
+  } else if (estimate.gitMultiplier > 1) {
+    gitDisplay = `${((estimate.gitMultiplier - 1) * 100).toFixed(0)}% slower (mature)`;
+  } else {
+    gitDisplay = "baseline";
+  }
+
   table.push(
     ["Development Hours", hoursDisplay],
     ["Person-Months", `${estimate.personMonths.toFixed(2)} PM`],
-    ["Complexity Adjustment", complexityDisplay]
+    ["Complexity Adjustment", complexityDisplay],
+    ["Maturity Adjustment", gitDisplay],
+    ["Total Adjustment", `${estimate.totalMultiplier.toFixed(2)}x`]
   );
 
   return table.toString();

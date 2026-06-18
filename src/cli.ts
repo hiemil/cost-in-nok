@@ -61,6 +61,7 @@ async function analyze(options: CliOptions): Promise<void> {
     const estimate = calculateEffort({
       loc: analysis.loc.totalLoc.code,
       complexityFactor: analysis.complexity.complexityFactor,
+      gitCommitCount: analysis.git.totalCommits,
       hoursPerLoc,
     });
 

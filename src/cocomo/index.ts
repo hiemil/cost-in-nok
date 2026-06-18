@@ -14,14 +14,17 @@ export const HOURS_PER_MONTH = 160;
 export interface EstimateInput {
   loc: number; // Lines of code
   complexityFactor: number; // 0.0 - 1.0 (from complexity analysis)
+  gitCommitCount?: number; // Total git commits (optional)
   hoursPerLoc?: number; // Override default hours per LOC
 }
 
 export interface EstimateResult {
   hours: number; // Total development hours
   personMonths: number; // Person-months of effort
-  adjustedHoursPerLoc: number; // Hours per LOC after complexity adjustment
+  adjustedHoursPerLoc: number; // Hours per LOC after all adjustments
   complexityMultiplier: number; // Applied complexity multiplier
+  gitMultiplier: number; // Applied git maturity multiplier
+  totalMultiplier: number; // Combined multiplier (complexity × git)
 }
 
 /**
@@ -42,16 +45,37 @@ function getComplexityMultiplier(complexityFactor: number): number {
 }
 
 /**
+ * Get git maturity multiplier based on commit count
+ *
+ * - New (< 100 commits): 0.9x (10% faster - simpler codebase)
+ * - Typical (100-1000 commits): 1.0x (baseline)
+ * - Mature (> 1000 commits): 1.1x (10% slower - more context/complexity)
+ */
+function getGitComplexityMultiplier(commitCount: number): number {
+  if (commitCount === 0) {
+    return 1.0; // No git data = no adjustment
+  }
+  if (commitCount < 100) {
+    return 0.9; // New projects are simpler
+  }
+  if (commitCount > 1000) {
+    return 1.1; // Mature projects have more complexity
+  }
+  return 1.0; // Typical project = baseline
+}
+
+/**
  * Calculate development effort using simple LOC-based formula
  *
  * Formula:
- * Hours = LOC × hoursPerLoc × complexityMultiplier
+ * Hours = LOC × hoursPerLoc × (complexityMultiplier × gitMultiplier)
  * PersonMonths = Hours / 160
  */
 export function calculateEffort(input: EstimateInput): EstimateResult {
   const {
     loc,
     complexityFactor,
+    gitCommitCount = 0,
     hoursPerLoc = DEFAULT_HOURS_PER_LOC,
   } = input;
 
@@ -62,11 +86,15 @@ export function calculateEffort(input: EstimateInput): EstimateResult {
       personMonths: 0,
       adjustedHoursPerLoc: hoursPerLoc,
       complexityMultiplier: 1.0,
+      gitMultiplier: 1.0,
+      totalMultiplier: 1.0,
     };
   }
 
   const complexityMultiplier = getComplexityMultiplier(complexityFactor);
-  const adjustedHoursPerLoc = hoursPerLoc * complexityMultiplier;
+  const gitMultiplier = getGitComplexityMultiplier(gitCommitCount);
+  const totalMultiplier = complexityMultiplier * gitMultiplier;
+  const adjustedHoursPerLoc = hoursPerLoc * totalMultiplier;
 
   const hours = loc * adjustedHoursPerLoc;
   const personMonths = hours / HOURS_PER_MONTH;
@@ -76,6 +104,8 @@ export function calculateEffort(input: EstimateInput): EstimateResult {
     personMonths: Math.round(personMonths * 100) / 100,
     adjustedHoursPerLoc: Math.round(adjustedHoursPerLoc * 1000) / 1000,
     complexityMultiplier,
+    gitMultiplier,
+    totalMultiplier,
   };
 }
 
